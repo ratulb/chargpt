@@ -28,6 +28,7 @@ from std.utils.numerics import neg_inf
 from std.math import sqrt
 from std.sys import argv
 from std.testing import assert_true
+from std.random import random_ui64
 
 from tenmo.tensor import Tensor
 from bpe import BPETokenizer
@@ -1182,8 +1183,18 @@ def main() raises:
         # how should each weight change to lower loss?
         loss_inner.backward()
         # nudge every weight a little in that direction
+        ref weight_ref = model.token_embedding_table.weight
+        print("Does weight_ref require grad? ", weight_ref.requires_grad)
+        weight_ref[Indexer(200), Slicer()].gradients().print(num_first=1000, num_last=1000)
+        #var index = Int(random_ui64(0, 65))
+        var index = xb[Int(random_ui64(0, UInt64(xb.shape()[0]-1))), Int(random_ui64(0, UInt64(xb.shape()[1] -1 )))]
+        print("\n*****", index)
+        weight_ref[Indexer(index), Slicer()].gradients().print(num_first=1000, num_last=1000)
+
+
         optimizer.step()
         seg_steps += 1
+
 
     # Count the trailing segment (steps after the last eval).
     if seg_steps > 0:
