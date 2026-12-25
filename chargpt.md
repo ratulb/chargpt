@@ -387,5 +387,6 @@ xb: (B,T) INT
 ```
 
 ### Short version
-
+```text
 main wires TinyShakespeare → CharPretokenizer/BPETokenizer → Dataset → CharGPT (Embeddings → N×Block[LayerNorm, MultiHeadAttention, LayerNorm, MLP] → LayerNorm → Linear head → CrossEntropyLoss) → AdamW, with generate/generate_cached/sample and Loss.estimate as the evaluation/generation side paths and KVCache as per-block state for the cached decode path.
+```
