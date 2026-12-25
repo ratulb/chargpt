@@ -13,4 +13,28 @@
 │  [5/6] Training loop ──► random_batch → model → backward → step         │
 │  [6/6] Final sample ──► generate_text                                   │
 └─────────────────────────────────────────────────────────────────────────┘
+
 ```
+## 2. Tokenizer path
+
+```
+
+text (String)
+   │
+   ▼
+┌─────────────────────────┐
+│ CharPretokenizer        │  split() → one StringSpan per UTF-8 codepoint
+│  (PreTokenizer)         │  byte_map = SEQUENTIAL
+└─────────────────────────┘
+   │  pieces: List[StringSpan]
+   ▼
+┌─────────────────────────┐
+│ BPETokenizer            │  train(corpus, 300)
+│  [CharPretokenizer]     │  → vocab stays 256 (base byte values)
+└─────────────────────────┘
+   │
+   ├── encode(text) → Tensor[INT]  (one long id stream)
+   └── decode(tokens) → String     (used by generate_text)
+
+```
+
