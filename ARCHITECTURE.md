@@ -2,7 +2,7 @@
 
 A small character-level GPT written in Mojo, running on CPU, on top of the [Tenmo](https://github.com/ratulb/tenmo) tensor library. It is a decoder-only Transformer with pre-norm blocks and learned position embeddings. The code is in [`chargpt.mojo`](https://github.com/ratulb/chargpt/blob/main/chargpt.mojo).
 
-This page goes top-down: the whole model, one block, attention, the MLP. Then it maps the model to the original Transformer decoder, walks through generation (uncached and cached), and ends with shapes and parameter counts at the default settings.
+This page starts with the training run, then goes top-down: the whole model, one block, attention, the MLP. Then it maps the model to the original Transformer decoder, walks through generation (uncached and cached), and ends with shapes and parameter counts at the default settings.
 
 ## Notation
 
@@ -18,6 +18,26 @@ This page goes top-down: the whole model, one block, attention, the MLP. Then it
 | **drop** | `drop_ratio`: dropout probability | 0.1 |
 
 The defaults live in `CmdLineArgs` in [`shared.mojo`](https://github.com/ratulb/chargpt/blob/main/shared.mojo). Override them on the command line, for example `mojo chargpt.mojo n_embd=192`.
+
+## The training run at a glance
+
+`main()` runs six stages. The model described in the rest of this page is stage 3. Stage 5 repeats one cycle: draw a random batch, run the forward pass, compute the loss, clear old gradients, backpropagate, and update the weights with AdamW. Every so often it also estimates the loss and prints a sample.
+
+```
+┌───────────────────────────────────────────────────────────────────────────┐
+│                                  main()                                   │
+│                                                                           │
+│ [1/6] Load corpus ──► TinyShakespeare.text()                              │
+│ [2/6] Train tokenizer ──► BPETokenizer[CharPretokenizer]                  │
+│         (300 requested, 256 ids: the byte values)                         │
+│ [3/6] Build dataset, model, optimizer ──► Dataset, CharGPT, AdamW         │
+│ [4/6] Baseline loss + sample ──► Loss.estimate, generate_text             │
+│ [5/6] Training loop ──► random_batch → model → loss → backward → step     │
+│ [6/6] Final sample ──► generate_text                                      │
+└───────────────────────────────────────────────────────────────────────────┘
+```
+
+The tokenizer is mbpe's `BPETokenizer` with a one-character-per-piece pretokenizer. Requesting 300 tokens still gives a vocabulary of 256, because the base vocabulary is the 256 byte values.
 
 ## 1. The whole model (forward flow, uncached)
 
@@ -379,6 +399,9 @@ B = 32 in training. T = 96 is the longest window.
 | | after `c_proj` | (B, 96, 240) |
 | Output | after `final_norm` | (B, 96, 240) |
 | | logits | (B, 96, 256) |
+| Loss (training, when targets are given) | logits reshaped | (B·96, 256) |
+| | targets reshaped | (B·96) |
+| | cross-entropy | one scalar |
 
 During cached decoding, T_new is 1 and the key and value tensors have length `cache.length` instead of 96.
 
@@ -413,4 +436,7 @@ About 4.3 million parameters, 97% of them in the blocks. The 12C² term is the s
 | `Block` | `chargpt.mojo` | Pre-norm attention and MLP with residuals, plus a per-block KV cache |
 | `CharGPT` | `chargpt.mojo` | Embeddings, N blocks, final norm, `lm_head`. Also `generate`, `generate_cached` and `sample` |
 | `KVCache` | [`kvcache.mojo`](https://github.com/ratulb/chargpt/blob/main/kvcache.mojo) | Per-block keys and values, `append`, `reset`, `is_full` |
+| `main()` | `chargpt.mojo` | The six training stages above |
+| `Dataset` | `chargpt.mojo` | Random (input, target) windows from the encoded corpus |
+| `Loss.estimate` | `chargpt.mojo` | A steadier loss reading than a single batch gives |
 | `CmdLineArgs` | [`shared.mojo`](https://github.com/ratulb/chargpt/blob/main/shared.mojo) | The settings and their defaults |
