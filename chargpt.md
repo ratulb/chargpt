@@ -1,0 +1,12 @@
+1. Top-level component map
+
+┌─────────────────────────────────────────────────────────────────────────┐
+│                            main()                                       │
+│                                                                         │
+│  [1/6] Load corpus ──► TinyShakespeare.text()                           │
+│  [2/6] Train tokenizer ──► BPETokenizer[CharPretokenizer]               │
+│  [3/6] Build dataset, model, optimizer                                  │
+│  [4/6] Baseline loss + sample ──► Loss.estimate, generate_text          │
+│  [5/6] Training loop ──► random_batch → model → backward → step         │
+│  [6/6] Final sample ──► generate_text                                   │
+└─────────────────────────────────────────────────────────────────────────┘
