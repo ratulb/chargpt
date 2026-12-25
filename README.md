@@ -294,6 +294,8 @@ chargpt/
 ├── kvcache.mojo        the per-block key/value cache
 ├── shared.mojo         CmdLineArgs, TinyShakespeare, timing helpers
 ├── bigram.mojo         stage 1: the baseline
+├── ARCHITECTURE.md     Architecture
+├── ATTENTION.md        Attention requirement
 ├── run_chargpt.sh      background run with a timestamped log in run_logs/
 ├── plot_loss.py        loss_curve.svg and result tables from a log
 ├── loss_curve.svg
@@ -318,6 +320,8 @@ Read it in order. Each stage adds one idea to the one before.
 | 1 | `bigram.mojo` | The baseline: predict the next character from the current one alone, with no context. Also a hand-built 65-id tokenizer |
 | 2 | `chargpt.mojo` | A transformer: position embeddings, causal attention, MLP blocks, residuals and layer norm, with mbpe as the tokenizer |
 | 2b | `kvcache.mojo` | Faster generation: keys and values are stored once and reused |
+| 3 | `ARCHITECTURE.md` | Component blocks and flow |
+| 2b | `ATTENTION.md` | Read alongside stage 2 |
 
 Both losses are nats per character of the same text, so they compare directly after training. They differ only in where they start: the bigram's vocabulary has 65 ids and chargpt's has 256, of which 191 never occur and are pushed toward zero probability early in training.
 
